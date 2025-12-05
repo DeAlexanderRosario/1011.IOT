@@ -117,8 +117,13 @@ export function initializeWebSocketServer(port = WS_PORT_DEFAULT) {
         return wss;
     }
 
+    const server = require("http").createServer((req: any, res: any) => {
+        res.writeHead(200, { "Content-Type": "text/plain" });
+        res.end("IoT WebSocket Server is running");
+    });
+
     wss = new WebSocketServer({
-        port,
+        server,
         path: WS_PATH,
         // basic compression support
         perMessageDeflate: {
@@ -126,7 +131,9 @@ export function initializeWebSocketServer(port = WS_PORT_DEFAULT) {
         },
     });
 
-    console.log(`[WS] Server started at ws://localhost:${port}${WS_PATH}`);
+    server.listen(port, "0.0.0.0", () => {
+        console.log(`[WS] Server started at ws://0.0.0.0:${port}${WS_PATH}`);
+    });
 
     // Heartbeat / ping-pong
     const heartbeatTimer = setInterval(() => {
@@ -201,6 +208,8 @@ export function initializeWebSocketServer(port = WS_PORT_DEFAULT) {
                 sendError(ws, "Invalid JSON");
                 return;
             }
+
+            if (!msg) return;
 
             conn.lastMessageAt = Date.now();
             routeMessage(ws, msg, conn).catch((err) => {
